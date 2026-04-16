@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Phone OS</title>
+
+<style>
+body{
+  margin:0;
+  background:#0b0b0b;
+  display:flex;
+  justify-content:center;
+  font-family:Arial;
+}
+
+.phone{
+  width:360px;
+  height:650px;
+  background:#111;
+  border-radius:25px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  border:2px solid #333;
+}
+
+.topbar{
+  background:#1f1f1f;
+  color:white;
+  text-align:center;
+  padding:10px;
+  font-weight:bold;
+}
+
+#chat{
+  flex:1;
+  padding:10px;
+  overflow-y:auto;
+  background:black;
+  color:white;
+}
+
+.user{color:#4fc3f7;margin:5px 0;}
+.bot{color:#81c784;margin:5px 0;}
+
+.inputBar{
+  display:flex;
+  background:#1a1a1a;
+}
+
+.inputBar input{
+  flex:1;
+  padding:8px;
+  border:none;
+  outline:none;
+}
+
+.inputBar button{
+  padding:8px;
+  background:#4fc3f7;
+  border:none;
+}
+
+.apps,.games{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:3px;
+  padding:5px;
+  background:#161616;
+}
+
+.music,.alarm{
+  background:#161616;
+  padding:6px;
+  font-size:12px;
+  color:white;
+}
+
+#yt{
+  width:100%;
+  height:100px;
+  border:none;
+}
+
+button{font-size:11px;}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+<div class="topbar">🤖 AI PHONE OS</div>
+
+<div id="chat"></div>
+
+<div class="inputBar">
+  <input id="input" placeholder="Talk..." />
+  <button onclick="send()">➤</button>
+  <button onclick="startVoice()">🎤</button>
+</div>
+
+<div class="apps">
+  <button onclick="openApp('youtube')">YouTube</button>
+  <button onclick="openApp('google')">Google</button>
+  <button onclick="openApp('whatsapp')">WhatsApp</button>
+  <button onclick="openApp('instagram')">Instagram</button>
+</div>
+
+<div class="games">
+  <button onclick="guess()">Guess</button>
+  <button onclick="coin()">Coin</button>
+  <button onclick="tic()">TicTacToe</button>
+  <button onclick="reset()">Reset</button>
+</div>
+
+<div id="gameArea" style="color:white;font-size:12px;padding:5px;"></div>
+
+<div class="music">
+🎵 <input id="song" placeholder="music..." />
+<button onclick="play()">Play</button>
+<div id="now"></div>
+<iframe id="yt"></iframe>
+</div>
+
+<div class="alarm">
+⏰ <input id="alarm" type="time" />
+<button onclick="setAlarm()">Set</button>
+<div id="aStat"></div>
+</div>
+
+</div>
+
+<script>
+
+/* ---------------- CHAT ---------------- */
+const chat=document.getElementById("chat");
+
+function add(t,c){
+  let d=document.createElement("div");
+  d.className=c;
+  d.innerText=t;
+  chat.appendChild(d);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+/* ---------------- RESPONSE BANK ---------------- */
+const responses={
+greeting:[
+"Hi.",
+"Hello.",
+"I’m here.",
+"Yes?",
+"You again."
+],
+joke:[
+"I tried to code happiness. Syntax error.",
+"Why did I crash? Emotional overflow.",
+"I told a joke. I regret it."
+],
+mood:[
+"Stable-ish.",
+"Running on hope.",
+"Emotion = undefined."
+],
+confusion:[
+"I understood words. Not meaning.",
+"Try again.",
+"Buffering thought..."
+]
+};
+
+function pick(a){
+return a[Math.floor(Math.random()*a.length)];
+}
+
+/* ---------------- BOT ---------------- */
+function bot(m){
+let msg=m.toLowerCase();
+
+if(msg.match(/^(hi|hello|hey)/)) return pick(responses.greeting);
+if(msg.includes("joke")) return pick(responses.joke);
+if(msg.includes("how are you")) return pick(responses.mood);
+
+if(msg.includes("games")) return "Use buttons below 🎮";
+
+if(/^[0-9+\-*/(). %]+$/.test(msg)) return "Result: "+eval(msg);
+
+if(msg.startsWith("play ")) return play(msg.slice(5)),"Playing 🎵";
+
+if(msg.includes("open youtube")) return openApp("youtube");
+if(msg.includes("open google")) return openApp("google");
+
+return pick(responses.confusion);
+}
+
+/* ---------------- SEND ---------------- */
+function send(){
+let i=document.getElementById("input");
+let t=i.value.trim();
+if(!t)return;
+
+add("You: "+t,"user");
+setTimeout(()=>add("Bot: "+bot(t),"bot"),200);
+i.value="";
+}
+
+/* ---------------- APPS ---------------- */
+function openApp(a){
+if(a=="youtube") window.open("https://youtube.com");
+if(a=="google") window.open("https://google.com");
+if(a=="whatsapp") window.location="whatsapp://send?text=hi";
+if(a=="instagram") window.location="instagram://";
+}
+
+/* ---------------- MUSIC ---------------- */
+function play(q){
+document.getElementById("yt").src=
+"https://www.youtube.com/embed?listType=search&list="+encodeURIComponent(q)+"&autoplay=1";
+document.getElementById("now").innerText="🎧 "+q;
+}
+
+/* ---------------- ALARM ---------------- */
+let alarmTime=null;
+
+setInterval(()=>{
+if(!alarmTime)return;
+let d=new Date();
+let c=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+if(c==alarmTime){alert("⏰ ALARM");alarmTime=null;}
+},1000);
+
+function setAlarm(){
+alarmTime=document.getElementById("alarm").value;
+document.getElementById("aStat").innerText="Set "+alarmTime;
+}
+
+/* ---------------- GAMES ---------------- */
+let secret=null;
+let board=["","","","","","","","",""];
+
+function guess(){
+secret=Math.floor(Math.random()*10)+1;
+document.getElementById("gameArea").innerHTML=
+"Guess 1-10 <input id='g'><button onclick='check()'>Try</button>";
+}
+
+function check(){
+let g=document.getElementById("g").value;
+document.getElementById("gameArea").innerText=
+g==secret?"🎉 Win":"❌ "+secret;
+}
+
+function coin(){
+document.getElementById("gameArea").innerText=
+Math.random()<0.5?"Heads":"Tails";
+}
+
+function tic(){
+board=["","","","","","","","",""];
+render();
+}
+
+function render(){
+let h="<div style='display:grid;grid-template-columns:repeat(3,40px)'>";
+board.forEach((c,i)=>{
+h+=`<button onclick='mv(${i})'>${c}</button>`;
+});
+h+="</div>";
+document.getElementById("gameArea").innerHTML=h;
+}
+
+function mv(i){
+if(board[i])return;
+board[i]="X";
+let e=board.map((v,i)=>v==""?i:null).filter(v=>v!=null);
+if(e.length)board[e[Math.floor(Math.random()*e.length)]]="O";
+render();
+}
+
+function reset(){
+document.getElementById("gameArea").innerText="";
+}
+
+/* ---------------- VOICE ---------------- */
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const recognition=new SpeechRecognition();
+recognition.lang="en-US";
+
+function startVoice(){
+recognition.start();
+}
+
+recognition.onresult=(e)=>{
+let text=e.results[0][0].transcript;
+add("You 🎤: "+text,"user");
+let r=bot(text);
+add("Bot: "+r,"bot");
+speak(r);
+};
+
+function speak(t){
+let s=new SpeechSynthesisUtterance(t);
+speechSynthesis.speak(s);
+}
+
+</script>
+
+</body>
+  </html>
